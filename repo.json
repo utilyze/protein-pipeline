@@ -1,0 +1,20 @@
+{
+  "name": "protein-pipeline",
+  "purpose": "Open-source, CPU-first toolkit that checks protein structure identity and geometry.",
+  "status": "active",
+  "owner": "Utilyze, Inc.",
+  "start_here": [
+    "README.md",
+    "src/protein_pipeline/cli.py",
+    "docs/methods.md",
+    "CONTRIBUTING.md"
+  ],
+  "commands": {
+    "install": "python -m pip install -e . pytest",
+    "test": "python -m pytest -q",
+    "test_result_20261228": "35 passed",
+    "demo": "python examples/synthetic/run_demo.py",
+    "demo_result_20261228": "PASS"
+  },
+  "current_work": []
+}
