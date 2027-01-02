@@ -280,3 +280,74 @@ def test_zip_symlink_rejected():
     with zipfile.ZipFile(io.BytesIO(f.getvalue())) as z:
         with pytest.raises(ValueError,match='Nonregular'):
             safe_members(z)
+
+
+# ---- Matched reference comparison: a contact count is not selectivity ----
+
+def synthetic_pair():
+    from protein_pipeline.selectivity import compare_references  # noqa: F401
+    return parse_structure(make_synthetic_cif()), parse_structure(make_synthetic_cif(altered_c=True))
+
+
+def test_matched_pair_reports_the_substituted_position_and_refuses_selectivity():
+    from protein_pipeline.selectivity import compare_references
+    wt, mut = synthetic_pair()
+    out = compare_references(wt, mut, contact_chains=('D',))
+    assert out['substituted_positions_1based'] == [6]
+    assert out['peptide_length'] == 10
+    assert out['selectivity_measured'] is False
+    assert out['binding_affinity_measured'] is False
+    assert 'not a selectivity measure' in out['finding']
+    assert out['contact_counts']['D']['against_wild_type_peptide']['pairs_lte_5A'] >= 0
+    assert out['contact_count_interpretation'] == out['finding']
+
+
+def test_identical_coordinates_superpose_to_zero():
+    from protein_pipeline.selectivity import compare_references
+    wt, mut = synthetic_pair()
+    out = compare_references(wt, mut)
+    assert out['target_backbone_rmsd_A'] == 0.0
+    assert out['peptide_backbone_rmsd_A'] == 0.0
+    assert 'contact_counts' not in out
+
+
+def test_unmatched_references_are_refused():
+    from protein_pipeline.selectivity import compare_references
+    wt, mut = synthetic_pair()
+    with pytest.raises(ValueError, match='same file'):
+        compare_references(wt, wt)
+    with pytest.raises(ValueError, match='same peptide'):
+        compare_references(wt, parse_structure(make_synthetic_cif(altered_b=True)))
+    with pytest.raises(ValueError, match='missing from one reference'):
+        compare_references(wt, mut, contact_chains=('Z',))
+
+
+def test_chains_are_aligned_on_their_common_suffix():
+    from protein_pipeline.selectivity import common_offsets
+    assert common_offsets('GSHMAAA', 'GSHMAAA') == (0, 0)
+    assert common_offsets('SHMAAA', 'GSHMAAA') == (0, 1)
+    assert common_offsets('GSHMAAA', 'SHMAAA') == (1, 0)
+    with pytest.raises(ValueError, match='common suffix'):
+        common_offsets('GSHMAAA', 'QQQQ')
+    with pytest.raises(ValueError, match='matched reference pair'):
+        common_offsets('AAAA', 'AAAC')
+
+
+def test_superposition_is_rigid_and_rejects_reflection():
+    from protein_pipeline.selectivity import superpose
+    points = np.array([[0., 0., 0.], [1., 0., 0.], [0., 2., 0.], [0., 0., 3.]])
+    angle = np.pi / 3
+    rotation = np.array([[np.cos(angle), -np.sin(angle), 0.],
+                         [np.sin(angle), np.cos(angle), 0.], [0., 0., 1.]])
+    assert superpose(points, points @ rotation + np.array([4., -2., 7.])) == 0.0
+    mirrored = points * np.array([1., 1., -1.])
+    assert superpose(points, mirrored) > 0.5
+    with pytest.raises(ValueError, match='at least three atoms'):
+        superpose(points[:2], points[:2])
+
+
+def test_screen_output_warns_about_contact_counts():
+    raw, profile = setup_source()
+    obj = parse_structure(make_synthetic_cif())
+    out = screen_model(obj, 'D', ('A', 'B', 'C'))
+    assert 'not mutant selectivity' in out['contact_count_warning']

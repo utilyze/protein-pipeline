@@ -38,6 +38,18 @@ The 7OW6 reference contains original TCR chains D/E and is **not a generated bin
 To evaluate generated outputs, use a separately authorized modeled complex and a profile from its exact
 conditioning target, not the raw reference with TCR D/E. Source profiles from different conditioning structures must never be interchanged.
 
+## Matched wild-type / mutant references
+
+```bash
+protein-pipeline compare-references 7OW5.cif 7OW6.cif --contact-chains D,E
+```
+
+Aligns a matched pair on their common suffix and reports backbone deviations and
+heavy-atom contact counts against each peptide. Every result carries
+`selectivity_measured: false`. A contact count is **not** a measure of mutant
+selectivity, and candidates must not be ranked or rewarded by it; see
+[docs/methods.md](docs/methods.md).
+
 ## One-command synthetic example (offline)
 
 ```bash
