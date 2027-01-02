@@ -29,6 +29,7 @@ def screen_model(model:Molecule,binder:str,targets:tuple[str,...],
     out={'model_sha256':model.sha256,'binder_chain':binder,'target_chains':{},
          'coordinate_units':'angstrom','hydrogen_atoms_included':False,
          'warning':'<2.5 A is a heuristic close-atom warning, not formal MolProbity or binding evidence',
+         'contact_count_warning':'pairs_lte_5A counts contacts. It is not affinity and not mutant selectivity; see docs/methods.md',
          'experimental_binding_verified':False}
     for t in targets:
         out['target_chains'][t]=distances(model.atoms[binder],model.atoms[t])

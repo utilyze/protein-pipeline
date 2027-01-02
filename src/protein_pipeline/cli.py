@@ -7,6 +7,7 @@ from .molecules import read_structure,parse_structure,sha256
 from .targets import TargetProfile,make_profile,validate_output,check_profile_source
 from .geometry import screen_model
 from .provenance import examine_response
+from .selectivity import compare_references
 
 
 def main(argv=None):
@@ -29,6 +30,10 @@ def main(argv=None):
     x=sub.add_parser('response',help='Offline validation of user-provided provider JSON, no authenticity attestation')
     x.add_argument('response',type=Path);x.add_argument('--profile',type=Path,required=True)
     x.add_argument('--source',type=Path,required=True)
+    x=sub.add_parser('compare-references',help='Compare a matched wild-type/mutant reference pair; reports geometry, never selectivity')
+    x.add_argument('wild_type',type=Path);x.add_argument('mutant',type=Path)
+    x.add_argument('--target-chain',default='A');x.add_argument('--peptide-chain',default='C')
+    x.add_argument('--contact-chains',default='',help='Comma-separated chains to count contacts for, e.g. D,E')
     x=sub.add_parser('replay',help='Replay a privately supplied original evidence archive')
     x.add_argument('archive',type=Path)
     args=p.parse_args(argv)
@@ -43,6 +48,10 @@ def main(argv=None):
             data=make_profile(obj,args.id,tuple(args.targets.split(',')),args.binder,args.peptide_chain,args.peptide)
             with args.output.open('x',encoding='utf-8') as fp:fp.write(data.to_json())
             result={'profile_written':str(args.output),'source_id':data.source_id,'status':'SELF_ASSERTED_NOT_PROVIDER_VERIFIED'}
+        elif args.cmd=='compare-references':
+            chains=tuple(c for c in args.contact_chains.split(',') if c)
+            result=compare_references(read_structure(args.wild_type),read_structure(args.mutant),
+                     target_chain=args.target_chain,peptide_chain=args.peptide_chain,contact_chains=chains)
         elif args.cmd=='replay':
             from .replay import inspect_archive
             result=inspect_archive(args.archive)

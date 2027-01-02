@@ -21,3 +21,38 @@ Each distinct source structure must have its own digest and source-specific vali
 Profile creation is self-asserted, not a certificate that the reference itself is biologically correct.
 
 Geometric screening is not experimental validation or an official MolProbity assessment.
+
+## A contact count is not a measure of mutant selectivity
+
+`screen` reports `pairs_lte_5A`, the number of heavy-atom pairs within 5 A. It is
+tempting to read a higher count against the mutated peptide as evidence that a
+candidate prefers the mutant. It is not, and ranking or rewarding candidates on
+that number will mislead you.
+
+The public references make the point on their own. RCSB 7OW5 and 7OW6 are the same
+TCR-bound peptide-MHC system and differ in the peptide at one position, glycine in
+the ordinary peptide and aspartate in the mutant. The published complex is
+selective by assay, yet its TCR makes no contact at all with the Asp6 side chain
+within 5 A. A count that the selective reference itself fails cannot be used to
+judge a candidate.
+
+Two further traps in the same comparison:
+
+- The two entries do not resolve the same leading residues. One HLA chain is a
+  residue shorter than the other, so comparing them position by position without
+  aligning on the common suffix reports the wrong deviations. `compare-references`
+  aligns first and refuses a pair that shares no common suffix.
+- Transplanting one entry's peptide into the other's frame leaves the candidate's
+  pose fixed and unrelaxed. Contacts counted that way describe the arithmetic of
+  the transplant, not a physical interaction.
+
+`compare-references` therefore reports geometry and contact counts side by side and
+returns `selectivity_measured: false` and `binding_affinity_measured: false` with
+every result. Deciding selectivity needs matched, physically relaxed systems or an
+independent affinity measurement. Neither is in this toolkit.
+
+Download both references yourself, subject to the upstream data terms, then:
+
+```bash
+protein-pipeline compare-references 7OW5.cif 7OW6.cif --contact-chains D,E
+```
